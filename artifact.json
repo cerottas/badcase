@@ -1,0 +1,374 @@
+{
+  "surface": "report",
+  "manifest": {
+    "version": 1,
+    "surface": "report",
+    "title": "Haidass-143M Bad Case 与数据集增补建议",
+    "description": "基于固定仓库提交的 PIQA / HellaSwag 全量坏例、评分敏感性和标签质量审计，给出训练与评测数据的分阶段建议。",
+    "generatedAt": "2026-08-13T13:00:00Z",
+    "cards": [
+      {
+        "id": "piqa_score",
+        "description": "PIQA validation，1,838 题；raw 与字符归一化几乎持平。",
+        "dataset": "summary",
+        "sourceId": "phase3_eval",
+        "metrics": [
+          {"label": "PIQA raw", "field": "piqa_raw", "format": "percent"},
+          {"label": "PIQA char-norm", "field": "piqa_norm", "format": "percent"}
+        ]
+      },
+      {
+        "id": "hella_score",
+        "description": "HellaSwag validation，10,042 题；char-norm 表面高 5.64pp。",
+        "dataset": "summary",
+        "sourceId": "phase3_eval",
+        "metrics": [
+          {"label": "Hella raw", "field": "hella_raw", "format": "percent"},
+          {"label": "Hella char-norm", "field": "hella_norm", "format": "percent"}
+        ]
+      },
+      {
+        "id": "golden_delta",
+        "description": "1,523 条精确匹配 GoldenSwag 子集；复用原始候选分数的 post-hoc 审计。",
+        "dataset": "summary",
+        "sourceId": "goldenswag_audit",
+        "metrics": [
+          {"label": "GoldenSwag norm−raw", "field": "golden_delta", "format": "percent", "signed": true}
+        ]
+      }
+    ],
+    "charts": [
+      {
+        "id": "error_states",
+        "title": "两种 scorer 下的错误状态",
+        "subtitle": "占各自 validation 全量的比例；bad-case 并集是三种状态之和，不是标准错误率。",
+        "headerMarkdown": "柱高使用**全量样本**作分母，保留 count 与 denominator 供审计。",
+        "type": "bar",
+        "dataset": "error_states",
+        "sourceId": "badcases_snapshot",
+        "valueFormat": "percent",
+        "encodings": {
+          "x": {"field": "status", "type": "nominal", "label": "错误状态"},
+          "y": {"field": "rate", "type": "quantitative", "label": "占全量比例", "format": "percent"},
+          "color": {"field": "dataset", "type": "nominal", "label": "数据集"},
+          "tooltip": [
+            {"field": "count", "type": "quantitative", "label": "样本数", "format": "number"},
+            {"field": "sample_count", "type": "quantitative", "label": "全量样本", "format": "number"},
+            {"field": "raw_acc", "type": "quantitative", "label": "raw accuracy", "format": "percent"},
+            {"field": "norm_acc", "type": "quantitative", "label": "char-norm accuracy", "format": "percent"}
+          ]
+        }
+      },
+      {
+        "id": "normalization_stability",
+        "title": "HellaSwag 全量与 GoldenSwag 匹配子集",
+        "subtitle": "同一模型、同一批原始候选分数；子集匹配只用于筛选记录。",
+        "headerMarkdown": "字符归一化在全量上 **+5.64pp**，在清洁子集上 **−12.54pp**。",
+        "type": "bar",
+        "dataset": "normalization_stability",
+        "sourceId": "goldenswag_audit",
+        "valueFormat": "percent",
+        "encodings": {
+          "x": {"field": "subset", "type": "nominal", "label": "样本集合"},
+          "y": {"field": "accuracy", "type": "quantitative", "label": "Accuracy", "format": "percent"},
+          "color": {"field": "scorer", "type": "nominal", "label": "Scorer"},
+          "tooltip": [
+            {"field": "correct", "type": "quantitative", "label": "答对", "format": "number"},
+            {"field": "sample_count", "type": "quantitative", "label": "样本数", "format": "number"},
+            {"field": "delta_pp", "type": "quantitative", "label": "norm−raw", "format": "percent"},
+            {"field": "wikihow_count", "type": "quantitative", "label": "WikiHow-like", "format": "number"}
+          ]
+        }
+      }
+    ],
+    "tables": [
+      {
+        "id": "recommendations",
+        "title": "建议的数据资产与用途",
+        "subtitle": "规模是首轮实验包的起始范围，不是已验证最优量；公开 benchmark 的 validation/test 一律不进训练。",
+        "headerMarkdown": "先补评测与 scorer 稳健性，再做目标化训练；通用网页语料不列为首选。",
+        "dataset": "recommendations",
+        "sourceId": "dataset_primary_sources",
+        "density": "spacious",
+        "columns": [
+          {"field": "priority", "label": "优先级", "type": "text"},
+          {"field": "asset", "label": "数据资产", "type": "text"},
+          {"field": "role", "label": "用途", "type": "text"},
+          {"field": "pilot_scale", "label": "首轮规模", "type": "text"},
+          {"field": "target", "label": "主要补口", "type": "text"},
+          {"field": "guardrail", "label": "关键约束", "type": "text"}
+        ]
+      },
+      {
+        "id": "label_audit",
+        "title": "规则标签的人工复核",
+        "subtitle": "分层、单人抽查；Hella 为严格主因支持数，PIQA 为支持数上限；均不可外推为全体比例。",
+        "dataset": "label_audit",
+        "sourceId": "manual_label_audit",
+        "density": "dense",
+        "columns": [
+          {"field": "dataset", "label": "数据集", "type": "text"},
+          {"field": "label", "label": "规则标签", "type": "text"},
+          {"field": "audited", "label": "抽查", "format": "number"},
+          {"field": "supported", "label": "支持/上限", "format": "number"},
+          {"field": "support_rate", "label": "支持率", "format": "percent"},
+          {"field": "interpretation", "label": "解释", "type": "text"}
+        ]
+      }
+    ],
+    "sources": [
+      {
+        "id": "badcases_snapshot",
+        "label": "intern.git badcase-full（固定提交）",
+        "href": "https://github.com/panxy1019/intern/tree/6a4e4ac6d5f1888b544cdad9db3e2236390f8464/haidass_eval/results/badcase-full",
+        "query": {
+          "engine": "duckdb",
+          "language": "sql",
+          "sql": "WITH s(dataset,status,count,total,raw_acc,norm_acc) AS (VALUES ('PIQA','两者都错',417,1838,0.6708378672,0.6741022851),('PIQA','仅 raw 错',188,1838,0.6708378672,0.6741022851),('PIQA','仅 norm 错',182,1838,0.6708378672,0.6741022851),('HellaSwag','两者都错',4914,10042,0.3235411273,0.3799044015),('HellaSwag','仅 raw 错',1879,10042,0.3235411273,0.3799044015),('HellaSwag','仅 norm 错',1313,10042,0.3235411273,0.3799044015)) SELECT *, count * 1.0 / total AS rate FROM s",
+          "description": "逐行解析 PIQA/HellaSwag Markdown 表，按规则类型重算状态与长度统计，并与 summary.json 做行数和类别计数断言。",
+          "tables_used": ["PIQA_BAD_CASES_ALL.md", "PIQA_BAD_CASES_ALL.summary.json", "HELLASWAG_BAD_CASES_ALL.md", "HELLASWAG_BAD_CASES_ALL.summary.json"],
+          "filters": ["Git commit = 6a4e4ac6d5f1888b544cdad9db3e2236390f8464", "bad case = acc=0 OR acc_norm=0"],
+          "metric_definitions": ["semantic_core = acc=0 AND acc_norm=0", "status rate = status_count / validation_sample_count"]
+        }
+      },
+      {
+        "id": "phase3_eval",
+        "label": "Phase 3 LightEval 全量报告（固定提交）",
+        "href": "https://github.com/panxy1019/intern/blob/6a4e4ac6d5f1888b544cdad9db3e2236390f8464/haidass_eval/phase3/PHASE3_FINAL_REPORT.md",
+        "query": {
+          "engine": "duckdb",
+          "sql": "SELECT * FROM (VALUES (0.6708378672,0.6741022851,0.3235411273,0.3799044015)) AS summary(piqa_raw,piqa_norm,hella_raw,hella_norm)",
+          "description": "读取 LightEval 0.9.2、BF16、zero-shot、validation 全量评测配置与 accuracy。",
+          "tables_used": ["PHASE3_FINAL_REPORT.md"],
+          "filters": ["PIQA n=1838", "HellaSwag n=10042"]
+        }
+      },
+      {
+        "id": "goldenswag_audit",
+        "label": "GoldenSwag 与 HellaSwag 明细精确匹配审计",
+        "href": "https://arxiv.org/abs/2504.07825",
+        "query": {
+          "engine": "duckdb",
+          "sql": "SELECT * FROM (VALUES ('HellaSwag 全量','raw',3249,10042,0.3235411273),('HellaSwag 全量','char-norm',3815,10042,0.3799044015),('GoldenSwag 匹配','raw',508,1523,0.3335521996),('GoldenSwag 匹配','char-norm',317,1523,0.2081418253)) AS a(subset,scorer,correct,sample_count,accuracy)",
+          "description": "去除 GoldenSwag 结构标记后按四候选有序精确匹配；1,523/1,525 候选和 gold 一致，排除 2 条被修改 ending；复用本地原始 raw scores，并按原始候选字符数重算 char-norm。",
+          "tables_used": ["PleIAs/GoldenSwag validation", "HELLASWAG_BAD_CASES_ALL.md", "LightEval HellaSwag details parquet"],
+          "filters": ["ordered four-candidate exact match", "gold labels identical", "two substantively edited rows excluded"],
+          "metric_definitions": ["raw = argmax(raw score)", "char-norm = argmax(raw score / original candidate characters)"]
+        }
+      },
+      {
+        "id": "manual_label_audit",
+        "label": "分层人工标签质量审计",
+        "href": "https://github.com/panxy1019/intern/tree/6a4e4ac6d5f1888b544cdad9db3e2236390f8464/haidass_eval/results/badcase-full",
+        "query": {
+          "engine": "duckdb",
+          "sql": "SELECT * FROM (VALUES ('HellaSwag','H1',24,13),('HellaSwag','H2',24,7),('HellaSwag','H3',30,12),('HellaSwag','H4',16,6),('HellaSwag','H5',20,3),('HellaSwag','H6',24,1),('PIQA','P1-P7',84,59)) AS a(dataset,label,audited,supported)",
+          "description": "PIQA 按 P1-P7 固定分层抽查 84 条，至少 25 条需重标/多标签，59 是支持数上限；HellaSwag 按 H1-H6 分层抽查 138 条，使用严格主要原因口径。",
+          "tables_used": ["PIQA_BAD_CASES_ALL.md", "HELLASWAG_BAD_CASES_ALL.md"],
+          "filters": ["PIQA semantic-core labels only", "HellaSwag semantic-core labels only"],
+          "metric_definitions": ["support_rate = reviewer judged primary-cause label supported / audited"]
+        }
+      },
+      {
+        "id": "model_card",
+        "label": "Haidass-143M-v1 模型卡（固定 revision）",
+        "href": "https://huggingface.co/DALabCommunity/Haidass-143M-v1/tree/6f668e57712b756024425dff07c931b55636091f",
+        "query": {
+          "engine": "model card audit",
+          "sql": "SELECT 143071296 AS parameters, 100000000000 AS approximate_pretraining_tokens",
+          "description": "模型为 143M 参数 raw pretrained causal LM，模型卡称约 100B 中英文 tokens。",
+          "tables_used": ["README.md", "config.json", "tokenizer_config.json"],
+          "filters": ["revision = 6f668e57712b756024425dff07c931b55636091f"]
+        }
+      },
+      {
+        "id": "dataset_primary_sources",
+        "label": "候选数据集的一手论文与官方项目",
+        "href": "https://aclanthology.org/N18-1144/",
+        "query": {
+          "engine": "duckdb",
+          "sql": "SELECT rank,priority,asset,role,pilot_scale,target,guardrail FROM reviewed_recommendations_snapshot ORDER BY rank",
+          "description": "根据 bad-case 主轴选择状态追踪、事件因果、物理 probe 和对抗式常识数据；许可、来源重叠与 benchmark 污染单独设门。",
+          "tables_used": [
+            "https://aclanthology.org/N18-1144/ (ProPara)",
+            "https://ojs.aaai.org/index.php/AAAI/article/view/4160 (ATOMIC)",
+            "https://aclanthology.org/2021.findings-acl.404/ (PROST)",
+            "https://aclanthology.org/W19-2008/ (CODAH)",
+            "https://aclanthology.org/2021.findings-emnlp.422/ (TRIP)",
+            "https://ojs.aaai.org/index.php/AAAI/article/view/6239 (PIQA)",
+            "https://aclanthology.org/P19-1472/ (HellaSwag)",
+            "https://arxiv.org/abs/2504.07825 (GoldenSwag)"
+          ],
+          "filters": ["prefer primary/official sources", "train splits only for training", "evaluation sets frozen"]
+        }
+      }
+    ],
+    "blocks": [
+      {"id": "title", "type": "markdown", "body": "# Haidass-143M Bad Case 与数据集增补建议"},
+      {
+        "id": "technical_summary",
+        "type": "markdown",
+        "sourceId": "badcases_snapshot",
+        "body": "## 技术摘要\n\n**建议不是继续加普通网页文本。** 先固定 scorer 与清洁评测，再用约 **100k–200k 条**目标化样本做小规模实验：物理可供性/状态变化、程序步骤/实体状态、长度匹配 hard negatives；社会意图数据放在第二阶段做消融。当前模型已预训练约 100B tokens，143M 容量下更可能受目标能力与容量约束。\n\n最可信的训练信号是两种 scorer 都错的核心池：PIQA **417/1,838（22.69%）**，HellaSwag **4,914/10,042（48.93%）**。N1/N2 是 scorer 翻转，不应直接当语义缺口。\n\n交付建议分两条线：**通用能力 checkpoint** 使用 ProPara、ATOMIC 子集和自建长度平衡对比数据；若目标只是同分布榜单，再单独做 **benchmark-tuned checkpoint**，只用 PIQA/HellaSwag 官方 train split，并明确不再称 base zero-shot。"
+      },
+      {"id": "metrics", "type": "metric-strip", "cardIds": ["piqa_score", "hella_score", "golden_delta"]},
+      {
+        "id": "separate_problems",
+        "type": "markdown",
+        "sourceId": "badcases_snapshot",
+        "body": "## 1. 先分清：计分翻转不等于能力缺口\n\n仓库把 `acc=0 OR acc_norm=0` 的并集称为 bad case，所以 PIQA 的 42.82% 和 HellaSwag 的 80.72% **不能当错误率**。标准结果仍是 raw/normalized accuracy；并集只适合诊断。\n\nPIQA 有 370 次 scorer 翻转，char-norm 仅净修正 6 题（+0.33pp）；精确配对检验没有显示它稳定优于 raw。HellaSwag 有 3,192 次 scorer 翻转，占全量 31.79%。"
+      },
+      {"id": "error_states_block", "type": "chart", "chartId": "error_states"},
+      {
+        "id": "scoring_stability",
+        "type": "markdown",
+        "sourceId": "goldenswag_audit",
+        "body": "## 2. 字符归一化的收益对样本构成不稳健\n\n长度效应几乎是确定性的：PIQA 的 188 个 N1 中正确项都更长，182 个 N2 中误选项都更长；HellaSwag 也呈相同方向。字符数又不等于 Haidass 的 tokenizer token 数，因此 char-norm 更像把偏短改成偏长。\n\n更强的反例来自 GoldenSwag：在 1,523 条候选与 gold 可精确匹配的清洁子集上，raw 为 33.36%，char-norm 只有 20.81%。这只是 post-hoc 子集审计，正式上线前仍应按 GoldenSwag 规范重跑，但足以否定“char-norm 普遍更可靠”。"
+      },
+      {"id": "normalization_block", "type": "chart", "chartId": "normalization_stability"},
+      {
+        "id": "label_quality",
+        "type": "markdown",
+        "sourceId": "manual_label_audit",
+        "body": "## 3. 现有 P/H 标签只能作检索桶\n\n每个错误类型只有一段固定“可能原因”模板，并非逐题分析；README 指向的 `analysis/generate_full_badcase_tables.py` 在固定提交中不存在，因此规则也无法从仓库复现。\n\n人工抽查进一步显示 HellaSwag 的 H2/H5/H6 尤其不稳定，PIQA 也约有三成抽查样本需要重标或多标签裁决。**不要按 H2=2,141、H6=1,396 这样的原始数量分配训练预算。** 建议改成多轴标签：来源、能力、数据质量、scorer 状态、长度秩/margin、人工置信度。"
+      },
+      {"id": "label_audit_block", "type": "table", "tableId": "label_audit"},
+      {
+        "id": "reliable_gaps",
+        "type": "markdown",
+        "sourceId": "badcases_snapshot",
+        "body": "## 4. 更可信的能力缺口\n\n以两种 scorer 都错、再加人工复核为主，下一轮应覆盖四条能力轴：\n\n1. **物体属性与可供性**：工具、材料、形状与动作是否匹配。\n2. **动作前置条件和状态变化**：before/after、inside/outside、hot/cold、pull/push 等最小差异。\n3. **程序步骤与实体状态追踪**：动作顺序、位置/存在状态、下一步。\n4. **事件因果与社会意图**：作为第二阶段；H2 原始占比因误标和来源耦合而不能直接使用。\n\nPIQA 的 417 个双错样本中，229 个候选只差不超过 2 个 token，说明问题核心是**细粒度对比**，不是再灌大量宽泛知识。HellaSwag 还需要干净的动作/程序 continuation，而不是学习机器生成 distractor 的文风。"
+      },
+      {
+        "id": "dataset_plan",
+        "type": "markdown",
+        "sourceId": "dataset_primary_sources",
+        "body": "## 5. 数据集增补优先级\n\n**P0 是评测资产和长度平衡对比数据。** 公共 benchmark 很可能已混入历史网页预训练，因此必须同时保留训练截止后新写的私有 holdout。ProPara 直接提供程序文本中的实体位置/存在状态监督；ATOMIC 提供事件的需要、意图、反应与因果关系。PROST、GoldenSwag、CODAH 和 TRIP dev/test 应冻结为诊断，不参与训练或调参。"
+      },
+      {"id": "recommendations_block", "type": "table", "tableId": "recommendations"},
+      {
+        "id": "training_design",
+        "type": "markdown",
+        "sourceId": "dataset_primary_sources",
+        "body": "## 6. 训练组织建议\n\n首轮通用能力实验建议控制在 **100k–200k 条高质量样本**：约 20k–40k 自建 hard pairs，ProPara 派生 30k–80k 状态/下一步样本，ATOMIC 抽样 50k–80k 事件关系。这个范围是工程起点，需用消融确定，不是已证明最优值。\n\n训练格式使用自然文本 continuation 或 pairwise ranking：`context + positive` 对 `context + tokenizer-token-length-matched hard negative`。不要只训练答案字母。targeted data 先以较低混合比例与通用 replay 共同 anneal，防止小模型遗忘。\n\n如果业务目标是 PIQA/HellaSwag 分数，另开 checkpoint 使用官方 train split（PIQA 约 16.1k、HellaSwag 约 39.9k）；validation bad cases、GoldenSwag、PROST 和私有 holdout 永不进入训练。"
+      },
+      {
+        "id": "acceptance",
+        "type": "markdown",
+        "sourceId": "badcases_snapshot",
+        "body": "## 7. 验收门槛\n\n每次实验至少同时报告 raw、官方 char-norm、**token-normalized**、选项置换、answer-only/null-context、按候选长度四分位和来源分层的结果。建议的 go/no-go 门槛：私有 holdout token-norm 提升至少 2pp 且 paired bootstrap 95% CI 下界大于 0；选项置换最大波动不超过 1pp；PIQA/HellaSwag、ARC-Challenge、OpenBookQA、WinoGrande 任一关键指标回退不超过 0.5pp。\n\n同时并行训练一个 300M–600M 控制模型。若同一数据在更大模型上显著有效而 143M 无效，应把瓶颈归为容量，而不是继续加数据。"
+      },
+      {
+        "id": "limitations",
+        "type": "markdown",
+        "sourceId": "manual_label_audit",
+        "body": "## 8. 局限与可信度\n\n高可信：全量行数/状态、raw 与 char-norm、长度方向、GoldenSwag 精确匹配子集。中等可信：人工复核确认规则标签噪声很高。较低可信：P1–P7/H1–H6 的总体真实占比，以及精确训练样本量。\n\n人工标签审计是单人分层抽查，不能外推为总体误标率；GoldenSwag 主要是 WikiHow，不能代表 ActivityNet 视频动作域；公开 benchmark 可能已进入 Ultra-FineWeb/DCLM。正式采购或商业训练前还需逐项核查数据许可证及底层内容来源。"
+      },
+      {
+        "id": "next_steps",
+        "type": "markdown",
+        "sourceId": "dataset_primary_sources",
+        "body": "## 9. 下一步（按顺序）\n\n1. 冻结当前 validation 文本、hash 和 scorer；补 token-normalized、置换、answer-only 基线。\n2. 建 2k–5k 私有 continuation holdout，WikiHow-like 与动作叙事各半，候选 token 长度匹配，双人标注、第三人裁决。\n3. 先跑 `ProPara + 自建 hard pairs`；再加入 ATOMIC 做增量消融。\n4. 用 GoldenSwag、PROST、CODAH、TRIP held-out 与原 benchmark 联合验收。\n5. 只有 leaderboard 目标才训练 PIQA/HellaSwag train，并单独命名和披露 checkpoint。"
+      }
+    ]
+  },
+  "snapshot": {
+    "version": 1,
+    "generatedAt": "2026-08-13T13:00:00Z",
+    "status": "ready",
+    "datasets": {
+      "summary": [
+        {
+          "piqa_raw": 0.6708378672,
+          "piqa_norm": 0.6741022851,
+          "hella_raw": 0.3235411273,
+          "hella_norm": 0.3799044015,
+          "golden_raw": 0.3335521996,
+          "golden_norm": 0.2081418253,
+          "golden_delta": -0.1254103743,
+          "piqa_n": 1838,
+          "hella_n": 10042,
+          "golden_n": 1523
+        }
+      ],
+      "error_states": [
+        {"dataset": "PIQA", "status": "两者都错", "count": 417, "sample_count": 1838, "rate": 0.2268770403, "raw_acc": 0.6708378672, "norm_acc": 0.6741022851, "union_count": 787},
+        {"dataset": "PIQA", "status": "仅 raw 错", "count": 188, "sample_count": 1838, "rate": 0.1022850925, "raw_acc": 0.6708378672, "norm_acc": 0.6741022851, "union_count": 787},
+        {"dataset": "PIQA", "status": "仅 norm 错", "count": 182, "sample_count": 1838, "rate": 0.0990206746, "raw_acc": 0.6708378672, "norm_acc": 0.6741022851, "union_count": 787},
+        {"dataset": "HellaSwag", "status": "两者都错", "count": 4914, "sample_count": 10042, "rate": 0.4893447520, "raw_acc": 0.3235411273, "norm_acc": 0.3799044015, "union_count": 8106},
+        {"dataset": "HellaSwag", "status": "仅 raw 错", "count": 1879, "sample_count": 10042, "rate": 0.1871141207, "raw_acc": 0.3235411273, "norm_acc": 0.3799044015, "union_count": 8106},
+        {"dataset": "HellaSwag", "status": "仅 norm 错", "count": 1313, "sample_count": 10042, "rate": 0.1307508464, "raw_acc": 0.3235411273, "norm_acc": 0.3799044015, "union_count": 8106}
+      ],
+      "normalization_stability": [
+        {"subset": "HellaSwag 全量", "scorer": "raw", "accuracy": 0.3235411273, "correct": 3249, "sample_count": 10042, "delta_pp": 0.0563632742, "wikihow_count": 0, "activitynet_count": 0, "subset_kind": "full validation"},
+        {"subset": "HellaSwag 全量", "scorer": "char-norm", "accuracy": 0.3799044015, "correct": 3815, "sample_count": 10042, "delta_pp": 0.0563632742, "wikihow_count": 0, "activitynet_count": 0, "subset_kind": "full validation"},
+        {"subset": "GoldenSwag 匹配", "scorer": "raw", "accuracy": 0.3335521996, "correct": 508, "sample_count": 1523, "delta_pp": -0.1254103743, "wikihow_count": 1496, "activitynet_count": 27, "subset_kind": "cleaned matched subset"},
+        {"subset": "GoldenSwag 匹配", "scorer": "char-norm", "accuracy": 0.2081418253, "correct": 317, "sample_count": 1523, "delta_pp": -0.1254103743, "wikihow_count": 1496, "activitynet_count": 27, "subset_kind": "cleaned matched subset"}
+      ],
+      "label_audit": [
+        {"dataset": "HellaSwag", "label": "H1 程序步骤", "audited": 24, "supported": 13, "support_rate": 0.5417, "interpretation": "部分是真步骤推理，也混入属性/动作"},
+        {"dataset": "HellaSwag", "label": "H2 社会互动", "audited": 24, "supported": 7, "support_rate": 0.2917, "interpretation": "大量做饭、体操等程序/动作误标"},
+        {"dataset": "HellaSwag", "label": "H3 时间因果", "audited": 30, "supported": 12, "support_rate": 0.4, "interpretation": "常与普通动作连续混淆"},
+        {"dataset": "HellaSwag", "label": "H4 动作场景", "audited": 16, "supported": 6, "support_rate": 0.375, "interpretation": "严格主因口径；宽松相关为 13/16"},
+        {"dataset": "HellaSwag", "label": "H5 叙事语义", "audited": 20, "supported": 3, "support_rate": 0.15, "interpretation": "宽泛兜底，常可归入动作/程序"},
+        {"dataset": "HellaSwag", "label": "H6 噪声异常", "audited": 24, "supported": 1, "support_rate": 0.0417, "interpretation": "主因口径；仅 4/24 有清晰表面噪声"},
+        {"dataset": "PIQA", "label": "P1–P7 合计", "audited": 84, "supported": 59, "support_rate": 0.7024, "interpretation": "支持数上限；至少 25/84 需重标或多标签裁决"}
+      ],
+      "recommendations": [
+        {"rank": 1, "priority": "P0", "asset": "私有 clean continuation holdout", "role": "仅评测", "pilot_scale": "2k–5k", "target": "干净程序与动作叙事", "guardrail": "训练截止后新写；双人标注+裁决；长度平衡", "official_url": "private"},
+        {"rank": 2, "priority": "P0", "asset": "长度不变性配对集", "role": "评测/校准", "pilot_scale": "2k–4k", "target": "scorer 与长度偏置", "guardrail": "选项置换、等义长短改写、answer-only", "official_url": "private"},
+        {"rank": 3, "priority": "P0", "asset": "自建 hard-negative pairs", "role": "训练", "pilot_scale": "20k–40k", "target": "可供性、状态、顺序、实体错配", "guardrail": "仅从许可明确 train 源派生；token 长度匹配；人工抽检", "official_url": "private"},
+        {"rank": 4, "priority": "P0", "asset": "ProPara train", "role": "训练", "pilot_scale": "30k–80k 派生", "target": "程序步骤、实体位置/存在状态", "guardrail": "按文档/过程 group split；保留官方 dev/test", "official_url": "https://aclanthology.org/N18-1144/"},
+        {"rank": 5, "priority": "P1", "asset": "ATOMIC train", "role": "训练消融", "pilot_scale": "50k–80k", "target": "意图、需要、反应、事件因果", "guardrail": "保留 event split；转自然文本生成/排序，不训答案字母", "official_url": "https://ojs.aaai.org/index.php/AAAI/article/view/4160"},
+        {"rank": 6, "priority": "P0", "asset": "GoldenSwag", "role": "仅评测", "pilot_scale": "1,525", "target": "清洁 HellaSwag 构造有效性", "guardrail": "与 HellaSwag 高度同源；禁止训练和调参", "official_url": "https://arxiv.org/abs/2504.07825"},
+        {"rank": 7, "priority": "P0", "asset": "PROST", "role": "仅评测", "pilot_scale": "18,736", "target": "10 类基础物理概念", "guardrail": "原生 zero-shot probe；测 option shuffle 与 most/least", "official_url": "https://aclanthology.org/2021.findings-acl.404/"},
+        {"rank": 8, "priority": "P1", "asset": "CODAH", "role": "仅评测", "pilot_scale": "约 2.8k", "target": "人类对抗式句子延续常识", "guardrail": "小型单 split；整体冻结或预注册 folds", "official_url": "https://aclanthology.org/W19-2008/"},
+        {"rank": 9, "priority": "P1", "asset": "TRIP dev/test", "role": "仅评测", "pilot_scale": "官方 held-out", "target": "物理状态、冲突与证据", "guardrail": "官方仓库许可不清时不得商用训练/再分发", "official_url": "https://aclanthology.org/2021.findings-emnlp.422/"},
+        {"rank": 10, "priority": "条件", "asset": "PIQA / HellaSwag train", "role": "榜单分支训练", "pilot_scale": "16.1k / 39.9k", "target": "同分布 benchmark", "guardrail": "单独 checkpoint；禁止 validation；不再称 base zero-shot", "official_url": "https://ojs.aaai.org/index.php/AAAI/article/view/6239"}
+      ]
+    }
+  },
+  "sources": [
+    {
+      "id": "badcases_snapshot",
+      "label": "intern.git badcase-full（固定提交）",
+      "href": "https://github.com/panxy1019/intern/tree/6a4e4ac6d5f1888b544cdad9db3e2236390f8464/haidass_eval/results/badcase-full",
+      "query": {"engine": "duckdb", "sql": "WITH s(dataset,status,count,total,raw_acc,norm_acc) AS (VALUES ('PIQA','两者都错',417,1838,0.6708378672,0.6741022851),('PIQA','仅 raw 错',188,1838,0.6708378672,0.6741022851),('PIQA','仅 norm 错',182,1838,0.6708378672,0.6741022851),('HellaSwag','两者都错',4914,10042,0.3235411273,0.3799044015),('HellaSwag','仅 raw 错',1879,10042,0.3235411273,0.3799044015),('HellaSwag','仅 norm 错',1313,10042,0.3235411273,0.3799044015)) SELECT *, count * 1.0 / total AS rate FROM s", "description": "全量 Markdown/summary.json 由 analyze_badcases.py 复核；SQL VALUES 重现报告图表快照。", "tables_used": ["PIQA_BAD_CASES_ALL.md", "HELLASWAG_BAD_CASES_ALL.md"], "executed_at": "2026-08-13T13:00:00Z"}
+    },
+    {
+      "id": "phase3_eval",
+      "label": "Phase 3 全量评测报告",
+      "href": "https://github.com/panxy1019/intern/blob/6a4e4ac6d5f1888b544cdad9db3e2236390f8464/haidass_eval/phase3/PHASE3_FINAL_REPORT.md",
+      "query": {"engine": "duckdb", "sql": "SELECT * FROM (VALUES (0.6708378672,0.6741022851,0.3235411273,0.3799044015)) AS summary(piqa_raw,piqa_norm,hella_raw,hella_norm)", "description": "LightEval 0.9.2 BF16 zero-shot full-validation results copied from the pinned Phase 3 report.", "tables_used": ["PHASE3_FINAL_REPORT.md"], "executed_at": "2026-08-13T13:00:00Z"}
+    },
+    {
+      "id": "goldenswag_audit",
+      "label": "GoldenSwag 精确匹配审计",
+      "href": "https://arxiv.org/abs/2504.07825",
+      "query": {"engine": "duckdb", "sql": "SELECT * FROM (VALUES ('HellaSwag 全量','raw',3249,10042,0.3235411273),('HellaSwag 全量','char-norm',3815,10042,0.3799044015),('GoldenSwag 匹配','raw',508,1523,0.3335521996),('GoldenSwag 匹配','char-norm',317,1523,0.2081418253)) AS a(subset,scorer,correct,sample_count,accuracy)", "description": "1,523 exact candidate+label matches; two edited endings excluded; goldenswag_audit.py reproduces matching and scores.", "tables_used": ["PleIAs/GoldenSwag validation", "HELLASWAG_BAD_CASES_ALL.md"], "executed_at": "2026-08-13T13:00:00Z"}
+    },
+    {
+      "id": "manual_label_audit",
+      "label": "分层人工规则标签审计",
+      "href": "https://github.com/panxy1019/intern/tree/6a4e4ac6d5f1888b544cdad9db3e2236390f8464/haidass_eval/results/badcase-full",
+      "query": {"engine": "duckdb", "sql": "SELECT * FROM (VALUES ('HellaSwag','H1',24,13),('HellaSwag','H2',24,7),('HellaSwag','H3',30,12),('HellaSwag','H4',16,6),('HellaSwag','H5',20,3),('HellaSwag','H6',24,1),('PIQA','P1-P7',84,59)) AS a(dataset,label,audited,supported)", "description": "PIQA 84 and HellaSwag 138 stratified manual-review examples; strict primary-cause criterion.", "tables_used": ["PIQA_BAD_CASES_ALL.md", "HELLASWAG_BAD_CASES_ALL.md"], "executed_at": "2026-08-13T13:00:00Z"}
+    },
+    {
+      "id": "model_card",
+      "label": "Haidass-143M-v1 fixed revision",
+      "href": "https://huggingface.co/DALabCommunity/Haidass-143M-v1/tree/6f668e57712b756024425dff07c931b55636091f",
+      "query": {"engine": "model card audit", "description": "143M parameters and approximately 100B pretraining tokens."}
+    },
+    {
+      "id": "dataset_primary_sources",
+      "label": "候选数据集一手来源集合",
+      "href": "https://aclanthology.org/N18-1144/",
+      "query": {"engine": "duckdb", "sql": "SELECT rank,priority,asset,role,pilot_scale,target,guardrail FROM reviewed_recommendations_snapshot ORDER BY rank", "description": "Decision table synthesized from the bad-case audit and primary papers for ProPara, ATOMIC, PROST, CODAH, TRIP, PIQA, HellaSwag, and GoldenSwag.", "tables_used": ["reviewed_recommendations_snapshot", "primary papers listed in manifest source metadata"], "executed_at": "2026-08-13T13:00:00Z"}
+    }
+  ],
+  "package_info": {
+    "root": "haidass_badcase_analysis",
+    "manifestPath": "artifact.json",
+    "snapshotPath": "artifact.json"
+  }
+}
