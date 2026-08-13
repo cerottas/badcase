@@ -1,12 +1,11 @@
 #!/usr/bin/env python3
-"""Reproduce the GoldenSwag-to-HellaSwag record-linkage and score audit.
+"""复现 GoldenSwag 与 HellaSwag 的记录匹配和评分审计。
 
-The only non-stdlib dependency is DuckDB, used solely to read Parquet.  The
-script first tries the active Python environment and then the already-present
-``/tmp/goldenswag-deps`` directory.  A different existing DuckDB installation
-can be selected with ``GOLDENSWAG_DUCKDB_PYTHONPATH``.
+唯一的非标准库依赖是 DuckDB，仅用于读取 Parquet。脚本会先尝试当前
+Python 环境，再尝试已有的 ``/tmp/goldenswag-deps`` 目录。也可以通过
+``GOLDENSWAG_DUCKDB_PYTHONPATH`` 指定其他已有的 DuckDB 安装。
 
-Exact command used for the August 2026 audit::
+2026 年 8 月审计所用的完整命令：
 
     python3 /home/ywj/haidass_badcase_analysis/goldenswag_audit.py \
       --golden /tmp/goldenswag-validation.parquet \
@@ -14,11 +13,10 @@ Exact command used for the August 2026 audit::
       --badcase-table /tmp/intern-badcase.KQNBca/repo/haidass_eval/results/badcase-full/HELLASWAG_BAD_CASES_ALL.md \
       --verify-known-result
 
-Record linkage strips the literal GoldenSwag structural markers, lowercases,
-tokenizes with ``[a-z0-9]+(?:'[a-z]+)?``, and requires exact equality of the
-ordered four-candidate tuple.  This normalization is used only for linkage.
-Scores and character lengths always come from the original local LightEval
-detail rows; the GoldenSwag text is never rescored by this script.
+记录匹配时会去掉 GoldenSwag 的结构标记，统一转为小写，再按
+``[a-z0-9]+(?:'[a-z]+)?`` 分词，并要求有序的四个候选项完全相同。
+该归一化仅用于记录匹配。分数和字符长度始终来自本地原始 LightEval
+明细行；本脚本不会对 GoldenSwag 文本重新评分。
 """
 
 from __future__ import annotations
@@ -75,7 +73,7 @@ KNOWN_RESULT = {
 
 
 def import_duckdb() -> Any:
-    """Import an existing DuckDB installation without installing anything."""
+    """导入已有的 DuckDB，不执行任何安装操作。"""
 
     try:
         return importlib.import_module("duckdb")
@@ -97,9 +95,9 @@ def import_duckdb() -> Any:
                 sys.path.remove(str(candidate))
 
     raise SystemExit(
-        "DuckDB is required to read Parquet but no existing installation was "
-        "found. Set GOLDENSWAG_DUCKDB_PYTHONPATH to an existing DuckDB Python "
-        "package directory. The script never installs dependencies."
+        "读取 Parquet 需要 DuckDB，但未找到现有安装。请将 "
+        "GOLDENSWAG_DUCKDB_PYTHONPATH 指向已有的 DuckDB Python 包目录。"
+        "脚本不会自行安装依赖。"
     )
 
 
@@ -118,13 +116,13 @@ def normalized_tokens(text: str) -> tuple[str, ...]:
 
 def candidate_key(choices: Sequence[str]) -> tuple[tuple[str, ...], ...]:
     if len(choices) != 4:
-        raise ValueError(f"Expected four choices, got {len(choices)}")
+        raise ValueError(f"应有四个候选项，实际得到 {len(choices)} 个")
     return tuple(normalized_tokens(choice) for choice in choices)
 
 
 def argmax(values: Sequence[float]) -> int:
     if not values:
-        raise ValueError("Cannot take argmax of an empty sequence")
+        raise ValueError("无法对空序列计算 argmax")
     return max(range(len(values)), key=values.__getitem__)
 
 
@@ -324,9 +322,8 @@ def audit(args: argparse.Namespace) -> dict[str, Any]:
             f"{activity_label}: {context}"
         ) == normalized_tokens(local["example"])
         lengths = [len(choice) for choice in local["choices"]]
-        # Reproduce the earlier rank statistic exactly: sort by character
-        # length, preserving candidate-index order for equal lengths. Also
-        # retain tie-insensitive min/max flags so the convention is explicit.
+        # 严格复现此前的排序统计：按字符长度排序；长度相同时保持候选项索引顺序。
+        # 同时保留不受并列影响的最短/最长标记，以明确统计口径。
         length_order = sorted(range(len(lengths)), key=lengths.__getitem__)
         raw_length_rank = length_order.index(local["raw_choice"])
         norm_length_rank = length_order.index(local["norm_choice"])
@@ -415,7 +412,7 @@ def audit(args: argparse.Namespace) -> dict[str, Any]:
             row["norm_selected_longest"] for row in matched
         ),
         "rank_tie_convention": (
-            "Stable ascending character-length sort; candidate index breaks ties"
+            "按字符长度稳定升序排列；并列时按候选项索引排序"
         ),
         "raw_selected_at_min_length_including_ties": sum(
             row["raw_selected_at_min_length"] for row in matched
@@ -493,16 +490,16 @@ def audit(args: argparse.Namespace) -> dict[str, Any]:
         },
         "method": {
             "linkage": (
-                "Strip [header]/[title]/[step]/[substeps], lowercase, tokenize "
-                "with [a-z0-9]+(?:'[a-z]+)?, exact ordered four-choice tuple"
+                "去掉 [header]/[title]/[step]/[substeps]，转为小写，按 "
+                "[a-z0-9]+(?:'[a-z]+)? 分词，并精确匹配有序的四个候选项"
             ),
-            "raw_choice": "argmax of predictions[i][0]",
+            "raw_choice": "取 predictions[i][0] 的 argmax",
             "char_norm_choice": (
-                "argmax of predictions[i][0] / len(original local choice text)"
+                "取 predictions[i][0] / len(本地原始候选文本) 的 argmax"
             ),
             "important_caveat": (
-                "Normalization is linkage-only; this is a post-hoc subset audit "
-                "that reuses local scores, not a fresh run on GoldenSwag formatting."
+                "归一化文本仅用于记录匹配；这是复用本地分数的事后子集审计，"
+                "并非按 GoldenSwag 格式重新推理。"
             ),
         },
         "matching": matching,
@@ -521,18 +518,18 @@ def main() -> None:
     parser.add_argument(
         "--badcase-table",
         type=Path,
-        help="Optional Markdown export used to reproduce matched H/N type counts",
+        help="可选：导出 Markdown，用于复现匹配子集的 H/N 类型计数",
     )
     parser.add_argument(
         "--verify-known-result",
         action="store_true",
-        help="Exit nonzero unless every August 2026 known-result assertion passes",
+        help="若任一 2026 年 8 月已知结果断言未通过，则以非零状态退出",
     )
     args = parser.parse_args()
     result = audit(args)
     print(json.dumps(result, ensure_ascii=False, indent=2, sort_keys=True))
     if args.verify_known_result and not result["all_verifications_pass"]:
-        print("Known-result verification failed", file=sys.stderr)
+        print("已知结果校验失败", file=sys.stderr)
         raise SystemExit(2)
 
 
