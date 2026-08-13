@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Reproduce the core Haidass PIQA/HellaSwag bad-case audit.
+"""重现 Haidass 的 PIQA/HellaSwag 核心坏例审计。
 
-The script intentionally uses only Python's standard library.  It reads the
-repository's Markdown/JSON exports and prints a machine-readable JSON result.
+本脚本仅使用 Python 标准库，读取仓库导出的 Markdown/JSON 文件，并输出
+机器可读的 JSON 结果。
 
-Usage:
-    python3 analyze_badcases.py --repo /path/to/intern
+用法：
+    python3 analyze_badcases.py --repo /你的路径/intern
 """
 
 from __future__ import annotations
@@ -61,14 +61,14 @@ def parse_candidates(stem: str) -> dict[int, str]:
 def selected_index(details: str, label: str) -> int:
     match = re.search(rf"\*\*{re.escape(label)}：\*\* \[(\d+)\]", details)
     if not match:
-        raise ValueError(f"Missing selection label {label!r}")
+        raise ValueError(f"缺少选择标签：{label!r}")
     return int(match.group(1))
 
 
 def scores(details: str, label: str) -> list[float]:
     match = re.search(rf"\*\*{re.escape(label)}：\*\* `([^`]+)`", details)
     if not match:
-        raise ValueError(f"Missing score label {label!r}")
+        raise ValueError(f"缺少分数标签：{label!r}")
     return [float(value) for value in ast.literal_eval(match.group(1))]
 
 
@@ -197,7 +197,7 @@ def audit_dataset(root: Path, name: str, spec: dict) -> dict:
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--repo", type=Path, required=True, help="Path to intern repo")
+    parser.add_argument("--repo", type=Path, required=True, help="intern 仓库路径")
     args = parser.parse_args()
     root = args.repo.resolve()
     result = {
@@ -206,9 +206,9 @@ def main() -> None:
             name: audit_dataset(root, name, spec) for name, spec in DATASETS.items()
         },
         "definitions": {
-            "bad_case_union": "acc=0 OR acc_norm=0; diagnostic, not benchmark error rate",
-            "semantic_core": "acc=0 AND acc_norm=0",
-            "acc_norm": "LightEval 0.9.2 character-length normalization in these exports",
+            "bad_case_union": "acc=0 或 acc_norm=0；仅用于诊断，不是基准错误率",
+            "semantic_core": "acc=0 且 acc_norm=0",
+            "acc_norm": "这些导出文件中的 LightEval 0.9.2 字符长度归一化",
         },
     }
     print(json.dumps(result, ensure_ascii=False, indent=2, sort_keys=True))
